@@ -1,2 +1,2 @@
 def main() -> None:
-    print("Hello from fancy-restaurant-reservation!")
+    print("Fancy Restaurant Reservation System")
