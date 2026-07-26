@@ -24,6 +24,9 @@ coverage.xml
 # Ruff cache
 .ruff_cache/
 
+# Type-checker cache
+.mypy_cache/
+
 # Environment variables
 .env
 .env.*
@@ -38,3 +41,11 @@ coverage.xml
 # Temporary files
 *.log
 *.tmp
+
+# Local Django development artifacts
+db.sqlite3
+db.sqlite3-journal
+media/
+staticfiles/
+local_settings.py
+.opencode/node_modules/

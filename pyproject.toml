@@ -41,3 +41,6 @@ source = ["fancy_restaurant_reservation"]
 
 [tool.coverage.report]
 show_missing = true
+
+[tool.coverage.html]
+directory = "htmlcov"

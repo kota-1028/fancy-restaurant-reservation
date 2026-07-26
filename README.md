@@ -1,54 +1,78 @@
-Fancy Restaurant Reservation System
+# Fancy Restaurant Reservation System
 
-Project Overview
+## Status
 
-This project is a web application for restaurant table reservations.
+This repository is a Python 3.13 scaffold for a future Django restaurant
+reservation application. It currently provides a small Python package, a
+smoke test, and local quality tooling. Django, database configuration, models,
+views, templates, migrations, and reservation behavior are not implemented.
 
-Users can enter the number of guests, select a date and timeslot, and make a reservation. The system will assign the smallest available table that can accommodate the number of guests.
+The planned application will accept guest counts, dates within 14 days, and
+timeslots; assign the smallest suitable available table; suggest nearby
+timeslots when needed; and support registration, login, and reservation
+history. Accepted behavior is defined in `openspec/specs/` as it is added.
 
-Development Environment
+## Prerequisites
 
-・Python、uv、Git、GitHub
+- Python 3.13 or later
+- [uv](https://docs.astral.sh/uv/)
+- Git
 
-Development Tools
+## Setup
 
-・Ruff: formatting and linting
-・pytest: testing
-・pytest-cov: test coverage
-・Git: version control
+Synchronize the locked development environment from the repository root:
 
-Setup
-Install the required packages and create the virtual environment.
+```bash
 uv sync
+```
 
-Run the Application
-uv run fancy-restaurant-reservation
+## Commands
 
-Formatting
-Format the source code.
-uv run ruff format .
+Run the full local quality workflow in this order:
 
-Check the formatting.
+```bash
+uv sync
 uv run ruff format --check .
-
-Linting
-Check the source code.
 uv run ruff check .
-
-Testing and Coverage
-Run the tests and check test coverage.
 uv run pytest
+```
 
-Project Structure
+Apply automated formatting or safe lint fixes when appropriate, then rerun the
+checks above:
+
+```bash
+uv run ruff format .
+uv run ruff check --fix .
+```
+
+Run the current package entry point with:
+
+```bash
+uv run fancy-restaurant-reservation
+```
+
+`pytest` prints a missing-lines coverage report and generates an HTML report
+in `htmlcov/`.
+
+## Generated Artifacts
+
+Git ignores the virtual environment, Python bytecode, Ruff and pytest caches,
+coverage data and `htmlcov/`, build outputs, environment files, and standard
+local Django artifacts such as `db.sqlite3`, `media/`, `staticfiles/`, and
+`local_settings.py`.
+
+## Project Layout
+
+```text
 fancy-restaurant-reservation/
-├── src/
-├── tests/
-├── .gitignore
-├── .python-version
-├── pyproject.toml
-├── README.md
-└── uv.lock
+├── src/fancy_restaurant_reservation/  # Current Python package
+├── tests/                             # pytest suite
+├── openspec/                          # Specifications and change artifacts
+├── AGENTS.md                          # Coding-agent workflow
+├── pyproject.toml                     # Package and quality-tool configuration
+├── uv.lock                            # Locked dependencies
+└── README.md                          # Developer documentation
+```
 
-Version Control
-This project uses Git and GitHub for version control.
-The Python virtual environment, cache files, and generated coverage files are excluded using .gitignore.
+For contribution conventions and specification ownership, see `AGENTS.md` and
+`openspec/config.yaml`.

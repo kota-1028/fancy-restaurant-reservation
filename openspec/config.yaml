@@ -1,0 +1,70 @@
+schema: spec-driven
+
+context: |
+  Project: Fancy Restaurant Reservation System
+
+  Current status:
+  - The repository is a Python 3.13 scaffold with a package under
+    src/fancy_restaurant_reservation and tests under tests.
+  - uv, Ruff, pytest, and pytest-cov are configured.
+  - Django has not been installed or initialized yet.
+  - Do not assume Django settings, models, views, forms, templates, or migrations exist.
+
+  Documentation and specifications:
+  - AGENTS.md is the repository-level guide for coding agents.
+  - README.md is the developer entry point for setup and command reference.
+  - openspec/specs/ is the canonical source of accepted technical and runtime behavior.
+  - openspec/changes/ contains proposed and in-progress change artifacts.
+  - openspec/notes/ is only for non-normative ideas and backlog notes.
+
+  Planned technology:
+  - Python 3.13
+  - Django
+  - Django templates
+  - Django ORM
+  - SQLite for development
+  - HTMX may be used for partial page updates
+  - uv for dependency management
+  - Ruff for formatting and linting
+  - pytest and pytest-cov for testing and coverage
+
+  Main application behavior:
+  - Users enter the number of guests.
+  - Users choose a date within the next 14 days.
+  - Users choose a timeslot.
+  - Users enter their name and confirm the reservation.
+  - Users may register, log in, and view past reservations.
+  - The system assigns the smallest available table that fits the group.
+  - If the requested timeslot is unavailable, the system suggests the closest available timeslot.
+
+  Planned data entities:
+  - User
+  - RestaurantTable
+  - Timeslot
+  - Reservation
+
+  Development conventions:
+  - Keep the project simple and appropriate for a university Web Engineering course.
+  - Put reusable business logic in service functions rather than views.
+  - Use Django forms for input validation.
+  - Use Django ORM instead of raw SQL unless necessary.
+  - Use transactions where reservation concurrency matters.
+  - Do not edit committed migrations; create new migrations.
+  - Prefer small, targeted changes.
+  - Keep documentation consistent with implemented behavior.
+  - Run uv sync, uv run ruff format --check ., uv run ruff check ., and uv run pytest
+    in that order for the complete local quality workflow.
+  - Documentation, skill, ignore-rule, and tooling-only changes must not add Django,
+    runtime configuration, or application features.
+
+rules:
+  proposal:
+    - Clearly state the goal, scope, and non-goals.
+    - Do not add application features unrelated to the requested change.
+    - Keep the design suitable for a small university project.
+  specs:
+    - Describe observable system behavior and business rules.
+    - Include validation and failure cases where relevant.
+  tasks:
+    - Break work into small, verifiable steps.
+    - Include tests and documentation updates when applicable.
