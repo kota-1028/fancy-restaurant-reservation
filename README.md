@@ -2,10 +2,10 @@
 
 ## Status
 
-This repository is a Python 3.13 scaffold for a future Django restaurant
-reservation application. It currently provides a small Python package, a
-smoke test, and local quality tooling. Django, database configuration, models,
-views, templates, migrations, and reservation behavior are not implemented.
+This repository provides a Django foundation for a restaurant reservation
+application. It includes a local SQLite database, Django admin, and persistent
+restaurant table, timeslot, and reservation models. Booking workflows, forms,
+views, templates, and authentication pages are not yet implemented.
 
 The planned application will accept guest counts, dates within 14 days, and
 timeslots; assign the smallest suitable available table; suggest nearby
@@ -51,6 +51,25 @@ Run the current package entry point with:
 uv run fancy-restaurant-reservation
 ```
 
+Apply the local database migrations with:
+
+```bash
+uv run python manage.py migrate
+```
+
+Run Django's system checks with:
+
+```bash
+uv run python manage.py check
+uv run python manage.py test fancy_restaurant_reservation.reservations
+```
+
+Start the development server, including the Django admin at `/admin/`, with:
+
+```bash
+uv run python manage.py runserver
+```
+
 `pytest` prints a missing-lines coverage report and generates an HTML report
 in `htmlcov/`.
 
@@ -66,6 +85,8 @@ local Django artifacts such as `db.sqlite3`, `media/`, `staticfiles/`, and
 ```text
 fancy-restaurant-reservation/
 ├── src/fancy_restaurant_reservation/  # Current Python package
+│   └── reservations/                  # Django reservation application
+├── manage.py                          # Django management entry point
 ├── tests/                             # pytest suite
 ├── openspec/                          # Specifications and change artifacts
 ├── AGENTS.md                          # Coding-agent workflow

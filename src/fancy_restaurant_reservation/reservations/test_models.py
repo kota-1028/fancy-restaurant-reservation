@@ -1,0 +1,73 @@
+from datetime import date, time
+
+from django.contrib.auth import get_user_model
+from django.db import IntegrityError, transaction
+from django.test import TestCase
+
+from .models import Reservation, RestaurantTable, Timeslot
+
+
+class ReservationModelTests(TestCase):
+    def setUp(self) -> None:
+        self.user = get_user_model().objects.create_user(
+            username="guest", password="not-a-real-password"
+        )
+        self.table = RestaurantTable.objects.create(number=1, capacity=4)
+        self.timeslot = Timeslot.objects.create(start_time=time(18, 0))
+
+    def test_models_persist_and_have_readable_labels(self) -> None:
+        reservation = Reservation.objects.create(
+            user=self.user,
+            table=self.table,
+            reservation_date=date(2026, 7, 27),
+            timeslot=self.timeslot,
+            guest_count=2,
+        )
+
+        self.assertEqual(reservation.user, self.user)
+        self.assertEqual(reservation.table, self.table)
+        self.assertEqual(reservation.timeslot, self.timeslot)
+        self.assertEqual(str(self.table), "Table 1 (4 seats)")
+        self.assertEqual(str(self.timeslot), "18:00")
+        self.assertEqual(str(reservation), "guest - Table 1 on 2026-07-27 at 18:00")
+
+    def test_database_rejects_duplicate_table_number(self) -> None:
+        with self.assertRaises(IntegrityError):
+            RestaurantTable.objects.create(number=1, capacity=2)
+
+    def test_database_rejects_duplicate_timeslot(self) -> None:
+        with self.assertRaises(IntegrityError):
+            Timeslot.objects.create(start_time=time(18, 0))
+
+    def test_database_rejects_conflicting_reservation(self) -> None:
+        Reservation.objects.create(
+            user=self.user,
+            table=self.table,
+            reservation_date=date(2026, 7, 27),
+            timeslot=self.timeslot,
+            guest_count=2,
+        )
+
+        with self.assertRaises(IntegrityError):
+            Reservation.objects.create(
+                user=self.user,
+                table=self.table,
+                reservation_date=date(2026, 7, 27),
+                timeslot=self.timeslot,
+                guest_count=3,
+            )
+
+    def test_database_rejects_non_positive_capacity_and_guest_count(self) -> None:
+        with transaction.atomic():
+            with self.assertRaises(IntegrityError):
+                RestaurantTable.objects.create(number=2, capacity=0)
+
+        with transaction.atomic():
+            with self.assertRaises(IntegrityError):
+                Reservation.objects.create(
+                    user=self.user,
+                    table=self.table,
+                    reservation_date=date(2026, 7, 27),
+                    timeslot=self.timeslot,
+                    guest_count=0,
+                )
