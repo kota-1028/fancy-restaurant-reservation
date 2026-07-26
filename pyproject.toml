@@ -4,7 +4,9 @@ version = "0.1.0"
 description = "A web application for restaurant table reservations"
 readme = "README.md"
 requires-python = ">=3.13"
-dependencies = []
+dependencies = [
+    "django>=6.0.7",
+]
 
 [project.scripts]
 fancy-restaurant-reservation = "fancy_restaurant_reservation:main"
@@ -17,6 +19,7 @@ build-backend = "uv_build"
 dev = [
     "pytest>=9.1.1",
     "pytest-cov>=7.1.0",
+    "pytest-django>=4.12.0",
     "ruff>=0.15.20",
 ]
 
@@ -28,7 +31,8 @@ target-version = "py313"
 select = ["E", "F", "I"]
 
 [tool.pytest.ini_options]
-testpaths = ["tests"]
+DJANGO_SETTINGS_MODULE = "fancy_restaurant_reservation.settings"
+testpaths = ["tests", "src"]
 addopts = [
     "--cov=fancy_restaurant_reservation",
     "--cov-report=term-missing",
