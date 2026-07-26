@@ -27,28 +27,99 @@ The view SHALL accept `GET` requests without required arguments and SHALL return
 ### Requirement: Reservation form page view
 The system SHALL expose a reservation form page at `/reservations/new/` with URL name `reservation_create`.
 
-The view SHALL accept `GET` requests without required arguments and SHALL return an HTTP 200 response containing a minimal reservation form page. Form values MAY be hard-coded or represented by placeholder inputs.
+The view SHALL accept `GET` requests without required arguments or authentication and SHALL return an HTTP 200 response containing a Django-backed reservation form. The form SHALL collect only positive guest count, reservation date, and timeslot input. The timeslot input SHALL be populated from existing `Timeslot` records.
 
 #### Scenario: Visitor opens the reservation form page
 - **WHEN** a visitor sends `GET /reservations/new/`
 - **THEN** the system returns HTTP 200
-- **AND** the response identifies the new reservation page
+- **AND** the response contains form controls for guest count, reservation date, and timeslot
+- **AND** the response does not contain a guest name form control
+
+#### Scenario: Unauthenticated visitor opens the reservation form page
+- **WHEN** an unauthenticated visitor sends `GET /reservations/new/`
+- **THEN** the system returns HTTP 200
+- **AND** the response contains the reservation form
+
+#### Scenario: Available timeslots are shown
+- **WHEN** a `Timeslot` record exists
+- **AND** a visitor sends `GET /reservations/new/`
+- **THEN** the response includes that timeslot as a selectable option
 
 ### Requirement: Reservation processing view
 The system SHALL expose a reservation-processing view at `/reservations/create/` with URL name `reservation_process`.
 
-The view SHALL accept `POST` requests with optional form arguments. The current implementation SHALL NOT create or validate a persisted reservation. After receiving a valid `POST` request, the view SHALL redirect to the URL named `reservation_complete`.
+The view SHALL accept authenticated `POST` requests with reservation form arguments. After receiving a valid `POST` request from an authenticated user, the view SHALL create and persist a `Reservation` using the authenticated request user, submitted guest count, submitted reservation date, submitted timeslot, and the smallest available `RestaurantTable` that can accommodate the guest count. After saving the reservation, the view SHALL redirect to the URL named `reservation_complete`.
+
+The view SHALL reject unauthenticated `POST` requests with HTTP 403 and SHALL NOT create a `Reservation`. The view SHALL NOT add login pages, registration pages, login redirects, or authentication URL configuration as part of this behavior.
 
 The view SHALL reject `GET` requests with HTTP 405.
 
-#### Scenario: Visitor submits a simple reservation request
-- **WHEN** a visitor sends `POST /reservations/create/` with any form payload
+#### Scenario: Visitor submits a valid reservation request
+- **WHEN** an authenticated user sends `POST /reservations/create/` with positive guest count, a reservation date within the allowed booking window, and an existing timeslot
 - **THEN** the system redirects to `/reservations/complete/`
-- **AND** no reservation record is required to be created
+- **AND** the system saves a `Reservation` for that user
+
+#### Scenario: Unauthenticated visitor submits reservation request
+- **WHEN** an unauthenticated visitor sends `POST /reservations/create/` with otherwise valid reservation form data
+- **THEN** the system returns HTTP 403
+- **AND** the system does not create a `Reservation`
 
 #### Scenario: Visitor uses an unsupported method
 - **WHEN** a visitor sends `GET /reservations/create/`
 - **THEN** the system returns HTTP 405
+
+#### Scenario: Authenticated visitor submits invalid reservation input
+- **WHEN** an authenticated visitor sends `POST /reservations/create/` with missing or invalid reservation form data
+- **THEN** the system returns HTTP 200 with the reservation form
+- **AND** the response includes validation errors for the invalid fields
+
+### Requirement: Reservation form validation
+The system SHALL validate reservation form submissions before treating them as accepted. Guest count, reservation date, and timeslot SHALL be required. Guest count SHALL be a positive integer. Reservation date SHALL be no earlier than the current date and no later than 14 days from the current date. Timeslot SHALL reference an existing `Timeslot` record. The form SHALL NOT include or require guest name input.
+
+#### Scenario: Missing required fields are rejected
+- **WHEN** a visitor submits the reservation form without required field values
+- **THEN** the system rejects the submission
+- **AND** validation errors identify the missing fields
+
+#### Scenario: Non-positive guest count is rejected
+- **WHEN** a visitor submits a guest count less than one
+- **THEN** the system rejects the submission
+- **AND** validation errors identify the guest count field
+
+#### Scenario: Past reservation date is rejected
+- **WHEN** a visitor submits a reservation date before the current date
+- **THEN** the system rejects the submission
+- **AND** validation errors identify the reservation date field
+
+#### Scenario: Date beyond booking window is rejected
+- **WHEN** a visitor submits a reservation date more than 14 days after the current date
+- **THEN** the system rejects the submission
+- **AND** validation errors identify the reservation date field
+
+#### Scenario: Unknown timeslot is rejected
+- **WHEN** a visitor submits a timeslot value that does not reference an existing `Timeslot` record
+- **THEN** the system rejects the submission
+- **AND** validation errors identify the timeslot field
+
+### Requirement: Reservation table assignment and persistence
+The system SHALL select a `RestaurantTable` for each valid reservation by choosing the smallest available table that can accommodate the submitted guest count. Availability SHALL be determined for the submitted reservation date and timeslot. A table with capacity lower than the guest count SHALL NOT be selected. A table that already has a `Reservation` for the submitted reservation date and timeslot SHALL NOT be selected. Among eligible tables, lower capacity SHALL be preferred, with table number used as a deterministic tie-breaker.
+
+#### Scenario: Smallest available table is selected
+- **WHEN** an authenticated user submits a valid reservation request for 3 guests
+- **AND** available tables exist with capacities 2, 4, and 6
+- **THEN** the system saves the reservation using the table with capacity 4
+
+#### Scenario: Booked table is skipped
+- **WHEN** an authenticated user submits a valid reservation request for a date and timeslot
+- **AND** the smallest fitting table already has a reservation for that date and timeslot
+- **AND** another fitting table is available
+- **THEN** the system saves the reservation using the next-smallest available fitting table
+
+#### Scenario: No available table is rejected
+- **WHEN** an authenticated user submits an otherwise valid reservation request
+- **AND** no `RestaurantTable` is available that can accommodate the guest count for the submitted date and timeslot
+- **THEN** the system returns HTTP 200 with the reservation form
+- **AND** the response includes a validation error explaining that no table is available
 
 ### Requirement: Reservation completion view
 The system SHALL expose a reservation-completion view at `/reservations/complete/` with URL name `reservation_complete`.
