@@ -1,15 +1,37 @@
-from django.test import SimpleTestCase
+from datetime import time, timedelta
+
+from django.contrib.auth import get_user_model
+from django.test import SimpleTestCase, TestCase
 from django.urls import resolve, reverse
+from django.utils import timezone
 
 from fancy_restaurant_reservation.reservations import views
+from fancy_restaurant_reservation.reservations.models import (
+    Reservation,
+    RestaurantTable,
+    Timeslot,
+)
 
 
-class ReservationViewTests(SimpleTestCase):
+class ReservationViewTests(TestCase):
+    def setUp(self) -> None:
+        self.user = get_user_model().objects.create_user(
+            username="guest", password="not-a-real-password"
+        )
+        self.timeslot = Timeslot.objects.create(start_time=time(18, 0))
+        self.reservation_date = timezone.localdate() + timedelta(days=1)
+
+    def valid_data(self) -> dict[str, str]:
+        return {
+            "guest_count": "3",
+            "reservation_date": self.reservation_date.isoformat(),
+            "timeslot": str(self.timeslot.id),
+        }
+
     def test_get_pages_return_success_with_identifying_content(self) -> None:
         cases = [
             ("/", b"Fancy Restaurant Reservation System"),
             ("/reservations/", b"Reservation List"),
-            ("/reservations/new/", b"New Reservation"),
             ("/reservations/complete/", b"Reservation Complete"),
         ]
 
@@ -20,17 +42,109 @@ class ReservationViewTests(SimpleTestCase):
                 self.assertEqual(response.status_code, 200)
                 self.assertContains(response, expected_content.decode())
 
-    def test_process_reservation_redirects_post_to_completion_page(self) -> None:
-        response = self.client.post(
-            "/reservations/create/",
-            data={"guest_count": "2", "reservation_date": "2026-08-01"},
+    def test_unauthenticated_form_page_renders_reservation_form(self) -> None:
+        response = self.client.get("/reservations/new/")
+
+        self.assertEqual(response.status_code, 200)
+        self.assertContains(response, "New Reservation")
+        self.assertContains(response, 'name="guest_count"')
+        self.assertContains(response, 'name="reservation_date"')
+        self.assertContains(response, 'name="timeslot"')
+        self.assertNotContains(response, 'name="guest_name"')
+
+    def test_form_page_shows_available_timeslot_options(self) -> None:
+        response = self.client.get("/reservations/new/")
+
+        self.assertContains(
+            response,
+            f'<option value="{self.timeslot.id}">18:00</option>',
+            html=True,
         )
+
+    def test_process_reservation_redirects_valid_authenticated_post(self) -> None:
+        RestaurantTable.objects.create(number=1, capacity=4)
+        self.client.force_login(self.user)
+        response = self.client.post("/reservations/create/", data=self.valid_data())
 
         self.assertRedirects(
             response,
             "/reservations/complete/",
             fetch_redirect_response=False,
         )
+
+    def test_process_reservation_persists_authenticated_user_and_smallest_table(
+        self,
+    ) -> None:
+        RestaurantTable.objects.create(number=1, capacity=2)
+        selected_table = RestaurantTable.objects.create(number=2, capacity=4)
+        RestaurantTable.objects.create(number=3, capacity=6)
+        self.client.force_login(self.user)
+
+        self.client.post("/reservations/create/", data=self.valid_data())
+
+        reservation = Reservation.objects.get()
+        self.assertEqual(reservation.user, self.user)
+        self.assertEqual(reservation.table, selected_table)
+        self.assertEqual(reservation.guest_count, 3)
+        self.assertEqual(reservation.reservation_date, self.reservation_date)
+        self.assertEqual(reservation.timeslot, self.timeslot)
+
+    def test_process_reservation_uses_lower_number_for_same_capacity_tables(
+        self,
+    ) -> None:
+        RestaurantTable.objects.create(number=2, capacity=4)
+        selected_table = RestaurantTable.objects.create(number=1, capacity=4)
+        self.client.force_login(self.user)
+
+        self.client.post("/reservations/create/", data=self.valid_data())
+
+        reservation = Reservation.objects.get()
+        self.assertEqual(reservation.table, selected_table)
+
+    def test_process_reservation_skips_booked_table(self) -> None:
+        booked_table = RestaurantTable.objects.create(number=1, capacity=4)
+        available_table = RestaurantTable.objects.create(number=2, capacity=4)
+        Reservation.objects.create(
+            user=self.user,
+            table=booked_table,
+            reservation_date=self.reservation_date,
+            timeslot=self.timeslot,
+            guest_count=2,
+        )
+        another_user = get_user_model().objects.create_user(
+            username="another", password="not-a-real-password"
+        )
+        self.client.force_login(another_user)
+
+        self.client.post("/reservations/create/", data=self.valid_data())
+
+        reservation = Reservation.objects.get(user=another_user)
+        self.assertEqual(reservation.table, available_table)
+
+    def test_process_reservation_renders_invalid_submission_errors(self) -> None:
+        self.client.force_login(self.user)
+        response = self.client.post("/reservations/create/", data={})
+
+        self.assertEqual(response.status_code, 200)
+        self.assertContains(response, "This field is required")
+        self.assertEqual(Reservation.objects.count(), 0)
+
+    def test_process_reservation_rejects_when_no_table_is_available(self) -> None:
+        self.client.force_login(self.user)
+        response = self.client.post("/reservations/create/", data=self.valid_data())
+
+        self.assertEqual(response.status_code, 200)
+        self.assertContains(response, "No table is available")
+        self.assertEqual(Reservation.objects.count(), 0)
+
+    def test_unauthenticated_post_returns_forbidden_without_creating_reservation(
+        self,
+    ) -> None:
+        RestaurantTable.objects.create(number=1, capacity=4)
+        response = self.client.post("/reservations/create/", data=self.valid_data())
+
+        self.assertEqual(response.status_code, 403)
+        self.assertEqual(Reservation.objects.count(), 0)
 
     def test_process_reservation_rejects_get(self) -> None:
         response = self.client.get("/reservations/create/")

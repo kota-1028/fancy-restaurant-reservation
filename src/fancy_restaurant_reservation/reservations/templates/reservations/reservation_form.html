@@ -1,0 +1,33 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <title>New Reservation</title>
+</head>
+<body>
+  <main>
+    <h1>New Reservation</h1>
+    <form method="post" action="{% url 'reservation_process' %}">
+      {% csrf_token %}
+
+      {% if form.non_field_errors %}
+        <div role="alert">
+          {{ form.non_field_errors }}
+        </div>
+      {% endif %}
+
+      {% for field in form %}
+        <div>
+          {{ field.label_tag }}
+          {{ field }}
+          {% if field.errors %}
+            <div role="alert">{{ field.errors }}</div>
+          {% endif %}
+        </div>
+      {% endfor %}
+
+      <button type="submit">Reserve</button>
+    </form>
+  </main>
+</body>
+</html>
