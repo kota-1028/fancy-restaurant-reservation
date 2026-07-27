@@ -1,4 +1,4 @@
-from django.http import HttpRequest, HttpResponse, HttpResponseForbidden
+from django.http import HttpRequest, HttpResponse
 from django.shortcuts import redirect, render
 from django.views.decorators.http import require_GET, require_POST
 
@@ -18,7 +18,7 @@ def reservation_create(request: HttpRequest) -> HttpResponse:
     return render(
         request,
         "reservations/reservation_form.html",
-        {"form": ReservationForm()},
+        {"form": ReservationForm(require_guest_name=not request.user.is_authenticated)},
     )
 
 
@@ -36,9 +36,7 @@ def available_times(request: HttpRequest) -> HttpResponse:
             guest_count = 0
 
         if guest_count > 0:
-            suitable_tables = RestaurantTable.objects.filter(
-                capacity__gte=guest_count
-            )
+            suitable_tables = RestaurantTable.objects.filter(capacity__gte=guest_count)
 
             available_ids = []
 
@@ -64,10 +62,8 @@ def available_times(request: HttpRequest) -> HttpResponse:
 
 @require_POST
 def reservation_process(request: HttpRequest) -> HttpResponse:
-    if not request.user.is_authenticated:
-        return HttpResponseForbidden("Authentication required.")
-
-    form = ReservationForm(request.POST)
+    require_guest_name = not request.user.is_authenticated
+    form = ReservationForm(request.POST, require_guest_name=require_guest_name)
     if form.is_valid():
         guest_count = form.cleaned_data["guest_count"]
         reservation_date = form.cleaned_data["reservation_date"]
@@ -87,7 +83,10 @@ def reservation_process(request: HttpRequest) -> HttpResponse:
             form.add_error(None, "No table is available for this reservation.")
         else:
             Reservation.objects.create(
-                user=request.user,
+                user=request.user if request.user.is_authenticated else None,
+                guest_name=form.cleaned_data.get("guest_name", "")
+                if require_guest_name
+                else "",
                 table=table,
                 reservation_date=reservation_date,
                 timeslot=timeslot,

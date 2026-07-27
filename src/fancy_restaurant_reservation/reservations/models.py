@@ -27,7 +27,13 @@ class Timeslot(models.Model):
 
 
 class Reservation(models.Model):
-    user = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE)
+    user = models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        on_delete=models.CASCADE,
+        null=True,
+        blank=True,
+    )
+    guest_name = models.CharField(max_length=100, blank=True, default="")
     table = models.ForeignKey(RestaurantTable, on_delete=models.CASCADE)
     reservation_date = models.DateField()
     timeslot = models.ForeignKey(Timeslot, on_delete=models.CASCADE)
@@ -46,7 +52,8 @@ class Reservation(models.Model):
         ]
 
     def __str__(self) -> str:
+        name = self.user.username if self.user_id else self.guest_name
         return (
-            f"{self.user} - Table {self.table.number} on "
+            f"{name} - Table {self.table.number} on "
             f"{self.reservation_date} at {self.timeslot}"
         )

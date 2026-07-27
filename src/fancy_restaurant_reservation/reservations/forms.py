@@ -33,8 +33,23 @@ class ReservationForm(forms.Form):
         ),
     )
 
-    def __init__(self, *args: object, **kwargs: object) -> None:
+    def __init__(
+        self, *args: object, require_guest_name: bool = False, **kwargs: object
+    ) -> None:
         super().__init__(*args, **kwargs)
+        if require_guest_name:
+            self.fields["guest_name"] = forms.CharField(
+                help_text="Enter the name for this reservation.",
+                widget=forms.TextInput(
+                    attrs={
+                        "aria-describedby": "id_guest_name-help id_guest_name-errors"
+                    }
+                ),
+            )
+            self.order_fields(
+                ["guest_name", "guest_count", "reservation_date", "timeslot"]
+            )
+
         self.fields["timeslot"].queryset = Timeslot.objects.order_by("start_time")
 
     def clean_reservation_date(self):

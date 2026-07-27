@@ -14,6 +14,17 @@
       </div>
     {% endif %}
 
+    {% if form.guest_name %}
+      <div class="form-field">
+        <label for="{{ form.guest_name.id_for_label }}">{{ form.guest_name.label }} <span aria-hidden="true">*</span></label>
+        {{ form.guest_name }}
+        <p id="{{ form.guest_name.id_for_label }}-help" class="help-text">{{ form.guest_name.help_text }}</p>
+        <div id="{{ form.guest_name.id_for_label }}-errors" class="field-errors"{% if form.guest_name.errors %} role="alert"{% endif %}>
+          {{ form.guest_name.errors }}
+        </div>
+      </div>
+    {% endif %}
+
     <div class="form-field">
       <label for="{{ form.guest_count.id_for_label }}">{{ form.guest_count.label }} <span aria-hidden="true">*</span></label>
       <input

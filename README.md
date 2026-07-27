@@ -5,9 +5,9 @@
 This repository provides a Django foundation for a restaurant reservation
 application. It includes a local SQLite database, Django admin, and persistent
 restaurant table, timeslot, and reservation models. It also includes a public
-reservation form and completion flow plus a shared, responsive template and
-stylesheet interface. Authentication pages and reservation history are not yet
-implemented.
+reservation form and completion flow for unauthenticated guest reservations and
+authenticated-user reservations, plus a shared, responsive template and stylesheet
+interface. Authentication pages and reservation history are not yet implemented.
 
 The planned application will accept guest counts, dates within 14 days, and
 timeslots; assign the smallest suitable available table; suggest nearby
