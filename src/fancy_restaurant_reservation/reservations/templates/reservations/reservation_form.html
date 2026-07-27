@@ -1,33 +1,46 @@
-<!doctype html>
-<html lang="en">
-<head>
-  <meta charset="utf-8">
-  <title>New Reservation</title>
-</head>
-<body>
-  <main>
-    <h1>New Reservation</h1>
-    <form method="post" action="{% url 'reservation_process' %}">
-      {% csrf_token %}
+{% extends "reservations/base.html" %}
 
-      {% if form.non_field_errors %}
-        <div role="alert">
-          {{ form.non_field_errors }}
-        </div>
-      {% endif %}
+{% block title %}New Reservation{% endblock %}
 
-      {% for field in form %}
-        <div>
-          {{ field.label_tag }}
-          {{ field }}
-          {% if field.errors %}
-            <div role="alert">{{ field.errors }}</div>
-          {% endif %}
-        </div>
-      {% endfor %}
+{% block content %}
+  <h1>New Reservation</h1>
+  <form method="post" action="{% url 'reservation_process' %}">
+    {% csrf_token %}
+    <p class="required-guidance">Fields marked <span aria-hidden="true">*</span> are required.</p>
 
-      <button type="submit">Reserve</button>
-    </form>
-  </main>
-</body>
-</html>
+    {% if form.non_field_errors %}
+      <div class="form-feedback" role="alert">
+        {{ form.non_field_errors }}
+      </div>
+    {% endif %}
+
+    <div class="form-field">
+      <label for="{{ form.guest_count.id_for_label }}">{{ form.guest_count.label }} <span aria-hidden="true">*</span></label>
+      {{ form.guest_count }}
+      <p id="{{ form.guest_count.id_for_label }}-help" class="help-text">{{ form.guest_count.help_text }}</p>
+      <div id="{{ form.guest_count.id_for_label }}-errors" class="field-errors"{% if form.guest_count.errors %} role="alert"{% endif %}>
+        {{ form.guest_count.errors }}
+      </div>
+    </div>
+
+    <div class="form-field">
+      <label for="{{ form.reservation_date.id_for_label }}">{{ form.reservation_date.label }} <span aria-hidden="true">*</span></label>
+      {{ form.reservation_date }}
+      <p id="{{ form.reservation_date.id_for_label }}-help" class="help-text">{{ form.reservation_date.help_text }}</p>
+      <div id="{{ form.reservation_date.id_for_label }}-errors" class="field-errors"{% if form.reservation_date.errors %} role="alert"{% endif %}>
+        {{ form.reservation_date.errors }}
+      </div>
+    </div>
+
+    <div class="form-field">
+      <label for="{{ form.timeslot.id_for_label }}">{{ form.timeslot.label }} <span aria-hidden="true">*</span></label>
+      {{ form.timeslot }}
+      <p id="{{ form.timeslot.id_for_label }}-help" class="help-text">{{ form.timeslot.help_text }}</p>
+      <div id="{{ form.timeslot.id_for_label }}-errors" class="field-errors"{% if form.timeslot.errors %} role="alert"{% endif %}>
+        {{ form.timeslot.errors }}
+      </div>
+    </div>
+
+    <button type="submit">Reserve</button>
+  </form>
+{% endblock %}

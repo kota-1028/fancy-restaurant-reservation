@@ -7,11 +7,11 @@ from .models import Reservation, RestaurantTable
 
 
 def home(request: HttpRequest) -> HttpResponse:
-    return HttpResponse("Fancy Restaurant Reservation System")
+    return render(request, "reservations/home.html")
 
 
 def reservation_list(request: HttpRequest) -> HttpResponse:
-    return HttpResponse("Reservation List")
+    return render(request, "reservations/reservation_list.html")
 
 
 def reservation_create(request: HttpRequest) -> HttpResponse:
@@ -63,4 +63,4 @@ def reservation_process(request: HttpRequest) -> HttpResponse:
 
 
 def reservation_complete(request: HttpRequest) -> HttpResponse:
-    return HttpResponse("Reservation Complete")
+    return render(request, "reservations/reservation_complete.html")

@@ -42,6 +42,29 @@ class ReservationViewTests(TestCase):
                 self.assertEqual(response.status_code, 200)
                 self.assertContains(response, expected_content.decode())
 
+    def test_public_pages_use_shared_semantic_structure_and_navigation(self) -> None:
+        for path in (
+            "/",
+            "/reservations/",
+            "/reservations/new/",
+            "/reservations/complete/",
+        ):
+            with self.subTest(path=path):
+                response = self.client.get(path)
+
+                self.assertContains(response, "<header", html=False)
+                self.assertContains(response, "<nav", html=False)
+                self.assertContains(response, "<main", html=False)
+                self.assertContains(response, "<footer", html=False)
+                self.assertContains(response, 'href="/"', html=False)
+                self.assertContains(response, 'href="/reservations/"', html=False)
+                self.assertContains(response, 'href="/reservations/new/"', html=False)
+                self.assertContains(
+                    response,
+                    'href="/static/reservations/styles.css"',
+                    html=False,
+                )
+
     def test_unauthenticated_form_page_renders_reservation_form(self) -> None:
         response = self.client.get("/reservations/new/")
 
@@ -51,6 +74,17 @@ class ReservationViewTests(TestCase):
         self.assertContains(response, 'name="reservation_date"')
         self.assertContains(response, 'name="timeslot"')
         self.assertNotContains(response, 'name="guest_name"')
+        self.assertContains(response, 'for="id_guest_count"')
+        self.assertContains(response, 'for="id_reservation_date"')
+        self.assertContains(response, 'for="id_timeslot"')
+        self.assertContains(response, "Fields marked")
+        self.assertContains(
+            response,
+            'aria-describedby="id_guest_count-help id_guest_count-errors"',
+        )
+        self.assertContains(response, 'id="id_guest_count-help"')
+        self.assertContains(response, 'id="id_guest_count-errors"')
+        self.assertNotContains(response, 'class="field-errors" role="alert"')
 
     def test_form_page_shows_available_timeslot_options(self) -> None:
         response = self.client.get("/reservations/new/")
@@ -127,6 +161,21 @@ class ReservationViewTests(TestCase):
 
         self.assertEqual(response.status_code, 200)
         self.assertContains(response, "This field is required")
+        self.assertContains(
+            response,
+            'aria-describedby="id_guest_count-help id_guest_count-errors"',
+        )
+        self.assertContains(response, 'id="id_guest_count-errors"')
+        self.assertContains(
+            response,
+            'aria-describedby="id_reservation_date-help id_reservation_date-errors"',
+        )
+        self.assertContains(response, 'id="id_reservation_date-errors"')
+        self.assertContains(
+            response,
+            'aria-describedby="id_timeslot-help id_timeslot-errors"',
+        )
+        self.assertContains(response, 'id="id_timeslot-errors"')
         self.assertEqual(Reservation.objects.count(), 0)
 
     def test_process_reservation_rejects_when_no_table_is_available(self) -> None:
@@ -135,6 +184,7 @@ class ReservationViewTests(TestCase):
 
         self.assertEqual(response.status_code, 200)
         self.assertContains(response, "No table is available")
+        self.assertContains(response, 'class="form-feedback"')
         self.assertEqual(Reservation.objects.count(), 0)
 
     def test_unauthenticated_post_returns_forbidden_without_creating_reservation(

@@ -7,9 +7,31 @@ from .models import Timeslot
 
 
 class ReservationForm(forms.Form):
-    guest_count = forms.IntegerField(min_value=1)
-    reservation_date = forms.DateField(widget=forms.DateInput(attrs={"type": "date"}))
-    timeslot = forms.ModelChoiceField(queryset=Timeslot.objects.none())
+    guest_count = forms.IntegerField(
+        min_value=1,
+        help_text="Enter the number of guests.",
+        widget=forms.NumberInput(
+            attrs={"aria-describedby": "id_guest_count-help id_guest_count-errors"}
+        ),
+    )
+    reservation_date = forms.DateField(
+        help_text="Choose a date within the next 14 days.",
+        widget=forms.DateInput(
+            attrs={
+                "type": "date",
+                "aria-describedby": (
+                    "id_reservation_date-help id_reservation_date-errors"
+                ),
+            }
+        ),
+    )
+    timeslot = forms.ModelChoiceField(
+        help_text="Choose an available dining time.",
+        queryset=Timeslot.objects.none(),
+        widget=forms.Select(
+            attrs={"aria-describedby": "id_timeslot-help id_timeslot-errors"}
+        ),
+    )
 
     def __init__(self, *args: object, **kwargs: object) -> None:
         super().__init__(*args, **kwargs)
