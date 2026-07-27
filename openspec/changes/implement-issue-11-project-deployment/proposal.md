@@ -15,6 +15,8 @@ establishes a repeatable production path for the completed reservation flow.
 - Document Render setup, required environment variables, and deployment
   verification in the README.
 - Add focused tests for production configuration behavior.
+- Seed a newly migrated database with an initial set of restaurant tables and
+  lunch-to-evening timeslots.
 - Document that the application has no user-uploaded media, and exclude Docker,
   Nginx, cloud media storage, CI/CD, custom domains, and unrelated application
   features.
@@ -32,7 +34,7 @@ None.
 ## Impact
 
 Affected areas include Django settings and middleware, project dependencies,
-the lockfile, Render build/deployment files, deployment tests, and README
-instructions. The deployment introduces Gunicorn, Uvicorn, WhiteNoise, and a
-PostgreSQL driver as runtime dependencies; local development remains SQLite by
-default.
+the lockfile, Render build/deployment files, a data migration, deployment
+tests, and README instructions. The deployment introduces Gunicorn, Uvicorn,
+WhiteNoise, and a PostgreSQL driver as runtime dependencies; local development
+remains SQLite by default.

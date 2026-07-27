@@ -1,5 +1,7 @@
 from datetime import date, time
+from importlib import import_module
 
+from django.apps import apps
 from django.contrib.auth import get_user_model
 from django.db import IntegrityError, transaction
 from django.test import TestCase
@@ -9,6 +11,8 @@ from .models import Reservation, RestaurantTable, Timeslot
 
 class ReservationModelTests(TestCase):
     def setUp(self) -> None:
+        RestaurantTable.objects.all().delete()
+        Timeslot.objects.all().delete()
         self.user = get_user_model().objects.create_user(
             username="guest", password="not-a-real-password"
         )
@@ -89,3 +93,53 @@ class ReservationModelTests(TestCase):
                     timeslot=self.timeslot,
                     guest_count=0,
                 )
+
+
+class InitialRestaurantDataTests(TestCase):
+    def test_migration_creates_initial_tables_and_timeslots(self) -> None:
+        self.assertEqual(RestaurantTable.objects.count(), 20)
+        self.assertEqual(
+            list(
+                RestaurantTable.objects.order_by("number").values_list(
+                    "capacity", flat=True
+                )
+            ),
+            [2, 2, 2, 2, 4, 4, 4, 4, 6, 6, 6, 6, 8, 8, 8, 8, 10, 10, 10, 10],
+        )
+        self.assertEqual(
+            list(
+                Timeslot.objects.order_by("start_time").values_list(
+                    "start_time", flat=True
+                )
+            ),
+            [
+                time(11, 30),
+                time(12, 0),
+                time(12, 30),
+                time(13, 0),
+                time(13, 30),
+                time(17, 0),
+                time(17, 30),
+                time(18, 0),
+                time(18, 30),
+                time(19, 0),
+            ],
+        )
+
+    def test_migration_is_idempotent_and_reverse_preserves_other_inventory(
+        self,
+    ) -> None:
+        migration = import_module(
+            "fancy_restaurant_reservation.reservations.migrations."
+            "0003_seed_initial_restaurant_data"
+        )
+        other_table = RestaurantTable.objects.create(number=21, capacity=2)
+        other_timeslot = Timeslot.objects.create(start_time=time(20, 0))
+
+        migration.seed_initial_restaurant_data(apps, None)
+        migration.remove_initial_restaurant_data(apps, None)
+
+        self.assertEqual(RestaurantTable.objects.count(), 1)
+        self.assertEqual(Timeslot.objects.count(), 1)
+        self.assertEqual(RestaurantTable.objects.get(), other_table)
+        self.assertEqual(Timeslot.objects.get(), other_timeslot)

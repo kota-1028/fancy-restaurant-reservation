@@ -28,5 +28,12 @@
   `uv run pytest`, and Django's production deployment check with representative
   environment variables.
 - [ ] 3.3 Create the configured Render service, deploy it, and verify that the
-  public reservation page opens and Render logs show successful migration and
-  static-file collection.
+   public reservation page opens and Render logs show successful migration and
+   static-file collection.
+
+## 4. Initial Deployment Data
+
+- [x] 4.1 Add a reversible data migration that idempotently creates initial
+  restaurant tables and ordered timeslots without changing reservation behavior.
+- [x] 4.2 Add focused seed-data coverage, document the deployed inventory, and
+  run the migration and project validation checks.

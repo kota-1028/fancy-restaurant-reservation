@@ -113,10 +113,12 @@ uv sync --no-dev && ./build.sh
 uv run --no-dev gunicorn fancy_restaurant_reservation.asgi:application --worker-class uvicorn.workers.UvicornWorker --bind 0.0.0.0:$PORT
 ```
 
-`build.sh` runs migrations and `collectstatic --noinput`. WhiteNoise serves the
-collected static files. The current application does not accept user-uploaded
-files or images, so it has no media storage configuration. Docker, Nginx, cloud
-media storage, CI/CD, and custom domains are outside this project setup.
+`build.sh` runs migrations and `collectstatic --noinput`. The migrations create
+the initial restaurant tables and lunch-to-evening timeslots, so a new deployed
+database is ready to accept reservations. WhiteNoise serves the collected static
+files. The current application does not accept user-uploaded files or images,
+so it has no media storage configuration. Docker, Nginx, cloud media storage,
+CI/CD, and custom domains are outside this project setup.
 
 `pytest` prints a missing-lines coverage report and generates an HTML report
 in `htmlcov/`.

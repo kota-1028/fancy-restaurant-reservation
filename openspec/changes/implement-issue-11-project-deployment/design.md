@@ -22,7 +22,7 @@ local development workflow and excluding infrastructure outside Render.
 
 - Docker, Nginx, CI/CD, custom domains, cloud media storage, or application
   feature changes.
-- Database seed data, automated backups, or zero-downtime deployments.
+- Automated backups or zero-downtime deployments.
 
 ## Decisions
 
@@ -71,6 +71,13 @@ no application routing changes are needed.
 Running Django's development server or deploying only Uvicorn was rejected
 because neither meets the production application-server requirement.
 
+### Seed the initial restaurant inventory in a reversible migration
+
+The migration will use `get_or_create` to add 20 numbered tables with capacities
+from two to ten and ten ordered timeslots from lunch through evening. Its reverse
+operation will target only the seeded table number/capacity pairs and timeslot
+start times, leaving other inventory records unchanged.
+
 ## Risks / Trade-offs
 
 - [Missing or malformed production environment values can prevent startup] ->
@@ -95,11 +102,13 @@ because neither meets the production application-server requirement.
    focused tests while preserving default local SQLite behavior.
 2. Add the executable Render build script and `render.yaml` Blueprint that
    provisions PostgreSQL and configures the web service.
-3. Create the Render Blueprint service, provide the generated secret and
+3. Add the reversible initial-data migration so newly migrated databases have
+   usable restaurant inventory.
+4. Create the Render Blueprint service, provide the generated secret and
    allowed host, and deploy from the repository.
-4. Confirm the public reservation page loads and inspect Render logs for a
+5. Confirm the public reservation page loads and inspect Render logs for a
    successful migration and static-file collection.
-5. To roll back, redeploy the previous successful Render release. Database
+6. To roll back, redeploy the previous successful Render release. Database
    migrations are forward-only; create a corrective migration rather than
    editing an already deployed migration.
 

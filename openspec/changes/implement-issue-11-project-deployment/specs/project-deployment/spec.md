@@ -82,3 +82,19 @@ user-uploaded files or images and therefore does not configure media storage.
 - **WHEN** a maintainer reads the deployment instructions
 - **THEN** they understand that uploaded-media storage is not required for the
   current application
+
+### Requirement: Initial deployed restaurant inventory
+The system SHALL seed a newly migrated database with 20 `RestaurantTable`
+records with capacities from 2 through 10 and ten `Timeslot` records ordered
+from lunch through evening. The data migration SHALL use `get_or_create` and
+its reverse operation SHALL remove only the seeded inventory.
+
+#### Scenario: Deployment migrates a new database
+- **WHEN** the deployment build runs migrations against a new database
+- **THEN** the database contains the initial restaurant tables and timeslots
+- **AND** the public reservation form has inventory available for booking
+
+#### Scenario: Deployment data migration is reversed
+- **WHEN** the initial inventory migration is reversed
+- **THEN** its seeded tables and timeslots are removed
+- **AND** unrelated restaurant inventory remains unchanged

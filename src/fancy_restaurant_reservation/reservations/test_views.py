@@ -15,6 +15,8 @@ from fancy_restaurant_reservation.reservations.models import (
 
 class ReservationViewTests(TestCase):
     def setUp(self) -> None:
+        RestaurantTable.objects.all().delete()
+        Timeslot.objects.all().delete()
         self.user = get_user_model().objects.create_user(
             username="guest", password="not-a-real-password"
         )
