@@ -120,6 +120,17 @@ files. The current application does not accept user-uploaded files or images,
 so it has no media storage configuration. Docker, Nginx, cloud media storage,
 CI/CD, and custom domains are outside this project setup.
 
+### Deployment Verification
+
+The public deployment is available at
+<https://fancy-restaurant-reservation.onrender.com>.
+
+The Render web service is live and its PostgreSQL database was created
+successfully. WhiteNoise serves the application CSS, and the migrated database
+contains the seeded 20 restaurant tables and 10 timeslots. A guest reservation
+was submitted successfully in production and displayed the Reservation Complete
+page.
+
 `pytest` prints a missing-lines coverage report and generates an HTML report
 in `htmlcov/`.
 

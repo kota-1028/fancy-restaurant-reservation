@@ -27,7 +27,7 @@
 - [x] 3.2 Run `uv sync`, `uv run ruff format --check .`, `uv run ruff check .`,
   `uv run pytest`, and Django's production deployment check with representative
   environment variables.
-- [ ] 3.3 Create the configured Render service, deploy it, and verify that the
+- [x] 3.3 Create the configured Render service, deploy it, and verify that the
    public reservation page opens and Render logs show successful migration and
    static-file collection.
 
