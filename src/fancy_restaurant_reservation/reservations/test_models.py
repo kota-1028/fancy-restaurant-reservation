@@ -31,6 +31,24 @@ class ReservationModelTests(TestCase):
         self.assertEqual(str(self.timeslot), "18:00")
         self.assertEqual(str(reservation), "guest - Table 1 on 2026-07-27 at 18:00")
 
+    def test_guest_reservation_persists_without_user_and_has_readable_label(
+        self,
+    ) -> None:
+        reservation = Reservation.objects.create(
+            user=None,
+            guest_name="Ada Lovelace",
+            table=self.table,
+            reservation_date=date(2026, 7, 27),
+            timeslot=self.timeslot,
+            guest_count=2,
+        )
+
+        self.assertIsNone(reservation.user)
+        self.assertEqual(reservation.guest_name, "Ada Lovelace")
+        self.assertEqual(
+            str(reservation), "Ada Lovelace - Table 1 on 2026-07-27 at 18:00"
+        )
+
     def test_database_rejects_duplicate_table_number(self) -> None:
         with self.assertRaises(IntegrityError):
             RestaurantTable.objects.create(number=1, capacity=2)

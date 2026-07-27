@@ -33,12 +33,17 @@ The system SHALL load one external application stylesheet from the shared base t
 - **THEN** the page layout and primary navigation remain readable and usable without horizontal scrolling
 
 ### Requirement: Accessible reservation form presentation
-The system SHALL present the existing guest-count, reservation-date, and timeslot controls with visible labels and required-input guidance. When a submitted form has field or non-field validation errors, the page SHALL display understandable error feedback associated with the relevant control or form submission.
+The system SHALL present visible labels and required-input guidance for reservation controls. Unauthenticated visitors SHALL see guest-name, guest-count, reservation-date, and timeslot controls. Authenticated users SHALL see guest-count, reservation-date, and timeslot controls without a guest-name control. When a submitted form has field or non-field validation errors, the page SHALL display understandable error feedback associated with the relevant control or form submission.
 
-#### Scenario: Visitor views the reservation form
-- **WHEN** a visitor requests the new-reservation page
+#### Scenario: Unauthenticated visitor views the reservation form
+- **WHEN** an unauthenticated visitor requests the new-reservation page
 - **THEN** the page displays labels for guest count, reservation date, and timeslot
 - **AND** the page identifies each required input
+
+#### Scenario: Authenticated user views the reservation form
+- **WHEN** an authenticated user requests the new-reservation page
+- **THEN** the page displays labels for guest count, reservation date, and timeslot
+- **AND** the page does not display a guest name field
 
 #### Scenario: Visitor submits invalid reservation data
 - **WHEN** an authenticated visitor submits invalid reservation data

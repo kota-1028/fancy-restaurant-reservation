@@ -19,6 +19,9 @@ class ReservationFormTests(TestCase):
             "timeslot": str(self.timeslot.id),
         }
 
+    def valid_guest_data(self) -> dict[str, str]:
+        return self.valid_data() | {"guest_name": "Ada Lovelace"}
+
     def test_form_exposes_only_reservation_input_fields(self) -> None:
         form = ReservationForm()
 
@@ -27,10 +30,24 @@ class ReservationFormTests(TestCase):
             ["guest_count", "reservation_date", "timeslot"],
         )
 
+    def test_guest_name_field_is_added_when_required(self) -> None:
+        form = ReservationForm(require_guest_name=True)
+
+        self.assertEqual(
+            list(form.fields),
+            ["guest_name", "guest_count", "reservation_date", "timeslot"],
+        )
+
     def test_widgets_describe_their_help_text_and_errors(self) -> None:
         form = ReservationForm()
 
         self.assertIsInstance(form["guest_count"], forms.BoundField)
+        guest_form = ReservationForm(require_guest_name=True)
+
+        self.assertEqual(
+            guest_form.fields["guest_name"].widget.attrs["aria-describedby"],
+            "id_guest_name-help id_guest_name-errors",
+        )
         self.assertEqual(
             form.fields["guest_count"].widget.attrs["aria-describedby"],
             "id_guest_count-help id_guest_count-errors",
@@ -49,6 +66,12 @@ class ReservationFormTests(TestCase):
 
         self.assertTrue(form.is_valid())
 
+    def test_valid_guest_input_is_accepted(self) -> None:
+        form = ReservationForm(data=self.valid_guest_data(), require_guest_name=True)
+
+        self.assertTrue(form.is_valid())
+        self.assertEqual(form.cleaned_data["guest_name"], "Ada Lovelace")
+
     def test_missing_required_fields_are_rejected(self) -> None:
         form = ReservationForm(data={})
 
@@ -56,6 +79,19 @@ class ReservationFormTests(TestCase):
         self.assertIn("guest_count", form.errors)
         self.assertIn("reservation_date", form.errors)
         self.assertIn("timeslot", form.errors)
+
+    def test_missing_guest_name_is_rejected_when_required(self) -> None:
+        form = ReservationForm(data=self.valid_data(), require_guest_name=True)
+
+        self.assertFalse(form.is_valid())
+        self.assertIn("guest_name", form.errors)
+
+    def test_whitespace_only_guest_name_is_rejected_when_required(self) -> None:
+        data = self.valid_data() | {"guest_name": "   "}
+        form = ReservationForm(data=data, require_guest_name=True)
+
+        self.assertFalse(form.is_valid())
+        self.assertIn("guest_name", form.errors)
 
     def test_non_positive_guest_count_is_rejected(self) -> None:
         data = self.valid_data() | {"guest_count": "0"}
