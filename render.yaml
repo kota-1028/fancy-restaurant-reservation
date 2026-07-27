@@ -1,6 +1,7 @@
 services:
   - type: web
     name: fancy-restaurant-reservation
+    plan: free
     runtime: python
     buildCommand: uv sync --no-dev && ./build.sh
     startCommand: uv run --no-dev gunicorn fancy_restaurant_reservation.asgi:application --worker-class uvicorn.workers.UvicornWorker --bind 0.0.0.0:$PORT
