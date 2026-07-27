@@ -1,9 +1,9 @@
 from django.http import HttpRequest, HttpResponse, HttpResponseForbidden
 from django.shortcuts import redirect, render
-from django.views.decorators.http import require_POST
+from django.views.decorators.http import require_GET, require_POST
 
 from .forms import ReservationForm
-from .models import Reservation, RestaurantTable
+from .models import Reservation, RestaurantTable, Timeslot
 
 
 def home(request: HttpRequest) -> HttpResponse:
@@ -19,6 +19,46 @@ def reservation_create(request: HttpRequest) -> HttpResponse:
         request,
         "reservations/reservation_form.html",
         {"form": ReservationForm()},
+    )
+
+
+@require_GET
+def available_times(request: HttpRequest) -> HttpResponse:
+    reservation_date = request.GET.get("reservation_date")
+    guest_count_text = request.GET.get("guest_count")
+
+    available_timeslots = Timeslot.objects.none()
+
+    if reservation_date and guest_count_text:
+        try:
+            guest_count = int(guest_count_text)
+        except ValueError:
+            guest_count = 0
+
+        if guest_count > 0:
+            suitable_tables = RestaurantTable.objects.filter(
+                capacity__gte=guest_count
+            )
+
+            available_ids = []
+
+            for timeslot in Timeslot.objects.order_by("start_time"):
+                reserved_table_ids = Reservation.objects.filter(
+                    reservation_date=reservation_date,
+                    timeslot=timeslot,
+                ).values_list("table_id", flat=True)
+
+                if suitable_tables.exclude(id__in=reserved_table_ids).exists():
+                    available_ids.append(timeslot.id)
+
+            available_timeslots = Timeslot.objects.filter(
+                id__in=available_ids
+            ).order_by("start_time")
+
+    return render(
+        request,
+        "reservations/partials/available_times.html",
+        {"available_timeslots": available_timeslots},
     )
 
 

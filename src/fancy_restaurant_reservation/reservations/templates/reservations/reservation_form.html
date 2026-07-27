@@ -16,7 +16,18 @@
 
     <div class="form-field">
       <label for="{{ form.guest_count.id_for_label }}">{{ form.guest_count.label }} <span aria-hidden="true">*</span></label>
-      {{ form.guest_count }}
+      <input
+        type="number"
+        name="guest_count"
+        id="id_guest_count"
+        min="1"
+        value="{{ form.guest_count.value|default:'' }}"
+        aria-describedby="id_guest_count-help id_guest_count-errors"
+        hx-get="{% url 'available_times' %}"
+        hx-trigger="change"
+        hx-target="#timeslot-field"
+        hx-include="[name='reservation_date']"
+      >
       <p id="{{ form.guest_count.id_for_label }}-help" class="help-text">{{ form.guest_count.help_text }}</p>
       <div id="{{ form.guest_count.id_for_label }}-errors" class="field-errors"{% if form.guest_count.errors %} role="alert"{% endif %}>
         {{ form.guest_count.errors }}
@@ -25,14 +36,24 @@
 
     <div class="form-field">
       <label for="{{ form.reservation_date.id_for_label }}">{{ form.reservation_date.label }} <span aria-hidden="true">*</span></label>
-      {{ form.reservation_date }}
+      <input
+        type="date"
+        name="reservation_date"
+        id="id_reservation_date"
+        value="{{ form.reservation_date.value|default:'' }}"
+        aria-describedby="id_reservation_date-help id_reservation_date-errors"
+        hx-get="{% url 'available_times' %}"
+        hx-trigger="change"
+        hx-target="#timeslot-field"
+        hx-include="[name='guest_count']"
+      >
       <p id="{{ form.reservation_date.id_for_label }}-help" class="help-text">{{ form.reservation_date.help_text }}</p>
       <div id="{{ form.reservation_date.id_for_label }}-errors" class="field-errors"{% if form.reservation_date.errors %} role="alert"{% endif %}>
         {{ form.reservation_date.errors }}
       </div>
     </div>
 
-    <div class="form-field">
+    <div class="form-field" id="timeslot-field">
       <label for="{{ form.timeslot.id_for_label }}">{{ form.timeslot.label }} <span aria-hidden="true">*</span></label>
       {{ form.timeslot }}
       <p id="{{ form.timeslot.id_for_label }}-help" class="help-text">{{ form.timeslot.help_text }}</p>

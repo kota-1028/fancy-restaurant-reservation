@@ -1,0 +1,15 @@
+<label for="id_timeslot">Dining time <span aria-hidden="true">*</span></label>
+
+<select name="timeslot" id="id_timeslot" aria-describedby="id_timeslot-help id_timeslot-errors">
+  <option value="">Choose an available dining time.</option>
+
+  {% for timeslot in available_timeslots %}
+    <option value="{{ timeslot.id }}">{{ timeslot }}</option>
+  {% empty %}
+    <option value="">No available times</option>
+  {% endfor %}
+</select>
+
+<p id="id_timeslot-help" class="help-text">
+  Choose an available dining time.
+</p>
