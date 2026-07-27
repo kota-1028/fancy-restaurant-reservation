@@ -4,8 +4,10 @@
 
 This repository provides a Django foundation for a restaurant reservation
 application. It includes a local SQLite database, Django admin, and persistent
-restaurant table, timeslot, and reservation models. Booking workflows, forms,
-views, templates, and authentication pages are not yet implemented.
+restaurant table, timeslot, and reservation models. It also includes a public
+reservation form and completion flow plus a shared, responsive template and
+stylesheet interface. Authentication pages and reservation history are not yet
+implemented.
 
 The planned application will accept guest counts, dates within 14 days, and
 timeslots; assign the smallest suitable available table; suggest nearby
@@ -85,7 +87,7 @@ local Django artifacts such as `db.sqlite3`, `media/`, `staticfiles/`, and
 ```text
 fancy-restaurant-reservation/
 ├── src/fancy_restaurant_reservation/  # Current Python package
-│   └── reservations/                  # Django reservation application
+│   └── reservations/                  # Django app, templates, and static CSS
 ├── manage.py                          # Django management entry point
 ├── tests/                             # pytest suite
 ├── openspec/                          # Specifications and change artifacts

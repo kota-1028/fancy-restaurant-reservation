@@ -1,5 +1,6 @@
 from datetime import time, timedelta
 
+from django import forms
 from django.test import TestCase
 from django.utils import timezone
 
@@ -24,6 +25,23 @@ class ReservationFormTests(TestCase):
         self.assertEqual(
             list(form.fields),
             ["guest_count", "reservation_date", "timeslot"],
+        )
+
+    def test_widgets_describe_their_help_text_and_errors(self) -> None:
+        form = ReservationForm()
+
+        self.assertIsInstance(form["guest_count"], forms.BoundField)
+        self.assertEqual(
+            form.fields["guest_count"].widget.attrs["aria-describedby"],
+            "id_guest_count-help id_guest_count-errors",
+        )
+        self.assertEqual(
+            form.fields["reservation_date"].widget.attrs["aria-describedby"],
+            "id_reservation_date-help id_reservation_date-errors",
+        )
+        self.assertEqual(
+            form.fields["timeslot"].widget.attrs["aria-describedby"],
+            "id_timeslot-help id_timeslot-errors",
         )
 
     def test_valid_input_is_accepted(self) -> None:

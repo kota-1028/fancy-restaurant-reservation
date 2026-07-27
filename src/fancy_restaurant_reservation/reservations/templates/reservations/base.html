@@ -1,0 +1,30 @@
+{% load static %}
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{% block title %}Fancy Restaurant Reservation System{% endblock %}</title>
+  <link rel="stylesheet" href="{% static 'reservations/styles.css' %}">
+</head>
+<body>
+  <header class="site-header">
+    <div class="site-shell">
+      <a class="site-name" href="{% url 'home' %}">Fancy Restaurant</a>
+      <nav aria-label="Primary navigation">
+        <ul class="primary-nav">
+          <li><a href="{% url 'home' %}">Home</a></li>
+          <li><a href="{% url 'reservation_list' %}">Reservations</a></li>
+          <li><a href="{% url 'reservation_create' %}">New reservation</a></li>
+        </ul>
+      </nav>
+    </div>
+  </header>
+  <main class="site-shell">
+    {% block content %}{% endblock %}
+  </main>
+  <footer class="site-footer">
+    <div class="site-shell">Fancy Restaurant Reservation System</div>
+  </footer>
+</body>
+</html>
