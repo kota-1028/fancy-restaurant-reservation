@@ -374,6 +374,110 @@ class ReservationViewTests(TestCase):
 
         self.assertEqual(response.status_code, 405)
 
+    def test_authenticated_user_can_open_reservation_history(self) -> None:
+        self.client.force_login(self.user)
+
+        response = self.client.get(reverse("reservation_history"))
+
+        self.assertEqual(response.status_code, 200)
+        self.assertContains(response, "Reservation History")
+
+    def test_unauthenticated_history_request_redirects_to_login(self) -> None:
+        response = self.client.get("/reservations/history/")
+
+        self.assertRedirects(
+            response,
+            "/accounts/login/?next=/reservations/history/",
+            fetch_redirect_response=False,
+        )
+
+    def test_reservation_history_shows_only_current_user_reservations(
+        self,
+    ) -> None:
+        user_table = RestaurantTable.objects.create(number=1, capacity=4)
+        other_table = RestaurantTable.objects.create(number=2, capacity=4)
+        guest_table = RestaurantTable.objects.create(number=3, capacity=4)
+        other_user = get_user_model().objects.create_user(
+            username="grace", password="not-a-real-password"
+        )
+        Reservation.objects.create(
+            user=self.user,
+            table=user_table,
+            reservation_date=self.reservation_date,
+            timeslot=self.timeslot,
+            guest_count=3,
+        )
+        Reservation.objects.create(
+            user=other_user,
+            table=other_table,
+            reservation_date=self.reservation_date,
+            timeslot=self.timeslot,
+            guest_count=4,
+        )
+        Reservation.objects.create(
+            guest_name="Guest Diner",
+            table=guest_table,
+            reservation_date=self.reservation_date,
+            timeslot=self.timeslot,
+            guest_count=2,
+        )
+        self.client.force_login(self.user)
+
+        response = self.client.get("/reservations/history/")
+
+        self.assertContains(response, self.reservation_date.isoformat())
+        self.assertContains(response, "18:00")
+        self.assertContains(response, "3 guests")
+        self.assertContains(response, "Table 1")
+        self.assertNotContains(response, "4 guests")
+        self.assertNotContains(response, "Table 2")
+        self.assertNotContains(response, "2 guests")
+        self.assertNotContains(response, "Table 3")
+        self.assertNotContains(response, "Guest Diner")
+
+    def test_reservation_history_shows_empty_state(self) -> None:
+        self.client.force_login(self.user)
+
+        response = self.client.get("/reservations/history/")
+
+        self.assertContains(response, "No reservations are available in your history")
+
+    def test_reservation_history_orders_reservations_newest_first(self) -> None:
+        early_table = RestaurantTable.objects.create(number=1, capacity=4)
+        late_table = RestaurantTable.objects.create(number=2, capacity=4)
+        newest_table = RestaurantTable.objects.create(number=3, capacity=4)
+        earlier_timeslot = Timeslot.objects.create(start_time=time(17, 0))
+        later_timeslot = Timeslot.objects.create(start_time=time(19, 0))
+        later_date = self.reservation_date + timedelta(days=1)
+        Reservation.objects.create(
+            user=self.user,
+            table=early_table,
+            reservation_date=self.reservation_date,
+            timeslot=earlier_timeslot,
+            guest_count=2,
+        )
+        Reservation.objects.create(
+            user=self.user,
+            table=late_table,
+            reservation_date=self.reservation_date,
+            timeslot=later_timeslot,
+            guest_count=3,
+        )
+        Reservation.objects.create(
+            user=self.user,
+            table=newest_table,
+            reservation_date=later_date,
+            timeslot=self.timeslot,
+            guest_count=4,
+        )
+        self.client.force_login(self.user)
+
+        response = self.client.get("/reservations/history/")
+        content = response.content.decode()
+
+        self.assertLess(content.index("Table 3"), content.index("Table 2"))
+        self.assertLess(content.index("Table 2"), content.index("Table 1"))
+
 
 class AuthenticationViewTests(TestCase):
     password = "correct-horse-battery"
@@ -485,6 +589,7 @@ class AuthenticationViewTests(TestCase):
 
         self.assertContains(response, 'href="/accounts/register/"', html=False)
         self.assertContains(response, 'href="/accounts/login/"', html=False)
+        self.assertNotContains(response, 'href="/reservations/history/"', html=False)
         self.assertNotContains(response, 'action="/accounts/logout/"', html=False)
 
     def test_authenticated_navigation_includes_username_and_logout_control(
@@ -495,6 +600,7 @@ class AuthenticationViewTests(TestCase):
         response = self.client.get("/")
 
         self.assertContains(response, "ada")
+        self.assertContains(response, 'href="/reservations/history/"', html=False)
         self.assertContains(response, 'action="/accounts/logout/"', html=False)
         self.assertContains(response, 'method="post"', html=False)
         self.assertNotContains(response, 'href="/accounts/register/"', html=False)
@@ -507,6 +613,11 @@ class ReservationUrlTests(SimpleTestCase):
             ("home", "/", views.home),
             ("reservation_list", "/reservations/", views.reservation_list),
             ("reservation_create", "/reservations/new/", views.reservation_create),
+            (
+                "reservation_history",
+                "/reservations/history/",
+                views.reservation_history,
+            ),
             (
                 "reservation_process",
                 "/reservations/create/",

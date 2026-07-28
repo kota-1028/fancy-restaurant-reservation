@@ -50,12 +50,14 @@ The system SHALL provide logout at `/accounts/logout/` and SHALL accept logout o
 - **THEN** the system does not end the user's session
 
 ### Requirement: Account-aware navigation
-The shared site navigation SHALL show registration and login links to unauthenticated visitors. It SHALL show the authenticated username and a CSRF-protected logout control to authenticated users. Account controls SHALL use visible text and keyboard-accessible HTML controls.
+The shared site navigation SHALL show registration and login links to unauthenticated visitors. It SHALL show the authenticated username, a reservation-history link, and a CSRF-protected logout control to authenticated users. Account controls SHALL use visible text and keyboard-accessible HTML controls.
 
 #### Scenario: Unauthenticated visitor views navigation
 - **WHEN** an unauthenticated visitor renders a page using the shared site template
 - **THEN** the navigation includes links to registration and login and does not include a logout control
+- **AND** the navigation does not include a reservation-history link
 
 #### Scenario: Authenticated user views navigation
 - **WHEN** an authenticated user renders a page using the shared site template
-- **THEN** the navigation displays the user's username and a logout control and does not include registration or login links
+- **THEN** the navigation displays the user's username, a reservation-history link, and a logout control
+- **AND** the navigation does not include registration or login links

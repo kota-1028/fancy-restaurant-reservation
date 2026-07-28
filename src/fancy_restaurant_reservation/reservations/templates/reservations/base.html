@@ -17,6 +17,7 @@
           <li><a href="{% url 'reservation_list' %}">Reservations</a></li>
           <li><a href="{% url 'reservation_create' %}">New reservation</a></li>
           {% if user.is_authenticated %}
+            <li><a href="{% url 'reservation_history' %}">Reservation history</a></li>
             <li><span aria-label="Signed in user">{{ user.username }}</span></li>
             <li>
               <form class="logout-form" method="post" action="{% url 'logout' %}">
