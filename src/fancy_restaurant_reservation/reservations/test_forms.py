@@ -5,11 +5,13 @@ from django.test import TestCase
 from django.utils import timezone
 
 from .forms import ReservationForm
-from .models import Timeslot
+from .models import RestaurantTable, Timeslot
 
 
 class ReservationFormTests(TestCase):
     def setUp(self) -> None:
+        RestaurantTable.objects.all().delete()
+        Timeslot.objects.all().delete()
         self.timeslot = Timeslot.objects.create(start_time=time(18, 0))
 
     def valid_data(self) -> dict[str, str]:
