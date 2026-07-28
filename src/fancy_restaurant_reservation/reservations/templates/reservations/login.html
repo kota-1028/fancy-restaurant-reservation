@@ -1,0 +1,27 @@
+{% extends "reservations/base.html" %}
+
+{% block title %}Log in | Fancy Restaurant{% endblock %}
+
+{% block content %}
+  <h1>Log in</h1>
+  <form method="post">
+    {% csrf_token %}
+    {% if next %}<input type="hidden" name="next" value="{{ next }}">{% endif %}
+
+    {% if form.non_field_errors %}
+      <div class="form-feedback" role="alert">{{ form.non_field_errors }}</div>
+    {% endif %}
+
+    {% for field in form %}
+      <div class="form-field">
+        <label for="{{ field.id_for_label }}">{{ field.label }}</label>
+        {{ field }}
+        {% if field.help_text %}<p id="{{ field.id_for_label }}-help" class="help-text">{{ field.help_text }}</p>{% endif %}
+        <div id="{{ field.id_for_label }}-errors" class="field-errors"{% if field.errors %} role="alert"{% endif %}>{{ field.errors }}</div>
+      </div>
+    {% endfor %}
+
+    <button type="submit">Log in</button>
+  </form>
+  <p>Need an account? <a href="{% url 'register' %}">Register</a>.</p>
+{% endblock %}

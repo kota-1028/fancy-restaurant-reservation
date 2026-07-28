@@ -51,6 +51,17 @@ body {
   list-style: none;
 }
 
+.logout-form {
+  max-width: none;
+}
+
+.logout-form button {
+  padding: 0;
+  background: transparent;
+  color: inherit;
+  text-decoration: underline;
+}
+
 main.site-shell {
   min-height: calc(100vh - 10rem);
   padding: 3rem 0;
