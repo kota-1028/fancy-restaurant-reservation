@@ -11,6 +11,17 @@
     {% if form.non_field_errors %}
       <div class="form-feedback" role="alert">
         {{ form.non_field_errors }}
+        {% if alternate_timeslots %}
+          <div class="alternate-timeslots">
+            <h2>Alternate Timeslots</h2>
+            <p>These nearby times can fit your party on the selected date:</p>
+            <ul>
+              {% for timeslot in alternate_timeslots %}
+                <li><button type="submit" name="suggested_timeslot" value="{{ timeslot.id }}">Reserve at {{ timeslot }}</button></li>
+              {% endfor %}
+            </ul>
+          </div>
+        {% endif %}
       </div>
     {% endif %}
 
