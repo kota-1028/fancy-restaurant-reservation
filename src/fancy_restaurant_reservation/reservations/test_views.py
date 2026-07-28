@@ -210,6 +210,141 @@ class ReservationViewTests(TestCase):
         self.assertContains(response, 'class="form-feedback"')
         self.assertEqual(Reservation.objects.count(), 0)
 
+    def test_unavailable_timeslot_suggests_closest_alternates(self) -> None:
+        table = RestaurantTable.objects.create(number=1, capacity=4)
+        earlier_far = Timeslot.objects.create(start_time=time(16, 0))
+        earlier_close = Timeslot.objects.create(start_time=time(17, 0))
+        later_close = Timeslot.objects.create(start_time=time(19, 0))
+        later_far = Timeslot.objects.create(start_time=time(20, 0))
+        Timeslot.objects.create(start_time=time(21, 0))
+        Reservation.objects.create(
+            user=self.user,
+            table=table,
+            reservation_date=self.reservation_date,
+            timeslot=self.timeslot,
+            guest_count=3,
+        )
+        self.client.force_login(self.user)
+
+        response = self.client.post("/reservations/create/", data=self.valid_data())
+
+        self.assertEqual(response.status_code, 200)
+        self.assertContains(response, "No table is available")
+        self.assertContains(response, "Alternate Timeslots")
+        self.assertContains(response, f"Reserve at {earlier_close}")
+        self.assertContains(response, f"Reserve at {later_close}")
+        self.assertContains(response, f"Reserve at {earlier_far}")
+        self.assertNotContains(
+            response,
+            '<button type="submit" name="suggested_timeslot" '
+            f'value="{self.timeslot.id}">'
+            f"Reserve at {self.timeslot}</button>",
+            html=True,
+        )
+        self.assertNotContains(response, f"Reserve at {later_far}")
+        content = response.content.decode()
+        self.assertLess(
+            content.index(f"Reserve at {earlier_close}"),
+            content.index(f"Reserve at {later_close}"),
+        )
+        self.assertLess(
+            content.index(f"Reserve at {later_close}"),
+            content.index(f"Reserve at {earlier_far}"),
+        )
+        self.assertEqual(Reservation.objects.count(), 1)
+
+    def test_unavailable_timeslot_omits_empty_alternate_suggestions(self) -> None:
+        table = RestaurantTable.objects.create(number=1, capacity=4)
+        Reservation.objects.create(
+            user=self.user,
+            table=table,
+            reservation_date=self.reservation_date,
+            timeslot=self.timeslot,
+            guest_count=3,
+        )
+        self.client.force_login(self.user)
+
+        response = self.client.post("/reservations/create/", data=self.valid_data())
+
+        self.assertEqual(response.status_code, 200)
+        self.assertContains(response, "No table is available")
+        self.assertNotContains(response, "Alternate Timeslots")
+        self.assertEqual(Reservation.objects.count(), 1)
+
+    def test_suggested_timeslot_creates_reservation_for_suggestion(self) -> None:
+        table = RestaurantTable.objects.create(number=1, capacity=4)
+        suggested_timeslot = Timeslot.objects.create(start_time=time(19, 0))
+        Reservation.objects.create(
+            user=self.user,
+            table=table,
+            reservation_date=self.reservation_date,
+            timeslot=self.timeslot,
+            guest_count=3,
+        )
+        self.client.force_login(self.user)
+
+        response = self.client.post(
+            "/reservations/create/",
+            data=(
+                "guest_count=3"
+                f"&reservation_date={self.reservation_date.isoformat()}"
+                f"&suggested_timeslot={suggested_timeslot.id}"
+                f"&timeslot={self.timeslot.id}"
+            ),
+            content_type="application/x-www-form-urlencoded",
+        )
+
+        self.assertRedirects(
+            response,
+            "/reservations/complete/",
+            fetch_redirect_response=False,
+        )
+        reservation = Reservation.objects.get(
+            user=self.user,
+            timeslot=suggested_timeslot,
+        )
+        self.assertEqual(reservation.table, table)
+
+    def test_invalid_reservation_input_does_not_show_alternates(self) -> None:
+        self.client.force_login(self.user)
+
+        response = self.client.post("/reservations/create/", data={})
+
+        self.assertEqual(response.status_code, 200)
+        self.assertContains(response, "This field is required")
+        self.assertNotContains(response, "Alternate Timeslots")
+
+    def test_available_times_endpoint_returns_only_reservable_timeslots(self) -> None:
+        table = RestaurantTable.objects.create(number=1, capacity=4)
+        available_timeslot = Timeslot.objects.create(start_time=time(19, 0))
+        Reservation.objects.create(
+            user=self.user,
+            table=table,
+            reservation_date=self.reservation_date,
+            timeslot=self.timeslot,
+            guest_count=3,
+        )
+
+        response = self.client.get(
+            reverse("available_times"),
+            {
+                "reservation_date": self.reservation_date.isoformat(),
+                "guest_count": "3",
+            },
+        )
+
+        self.assertEqual(response.status_code, 200)
+        self.assertContains(
+            response,
+            f'<option value="{available_timeslot.id}">19:00</option>',
+            html=True,
+        )
+        self.assertNotContains(
+            response,
+            f'<option value="{self.timeslot.id}">18:00</option>',
+            html=True,
+        )
+
     def test_unauthenticated_post_creates_guest_reservation(self) -> None:
         RestaurantTable.objects.create(number=1, capacity=4)
         response = self.client.post(

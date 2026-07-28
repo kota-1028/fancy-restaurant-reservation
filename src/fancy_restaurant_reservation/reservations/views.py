@@ -7,6 +7,56 @@ from django.views.decorators.http import require_GET, require_POST
 from .forms import LoginForm, RegistrationForm, ReservationForm
 from .models import Reservation, RestaurantTable, Timeslot
 
+ALTERNATE_TIMESLOT_LIMIT = 3
+
+
+def _time_as_seconds(timeslot: Timeslot) -> int:
+    start_time = timeslot.start_time
+    return start_time.hour * 3600 + start_time.minute * 60 + start_time.second
+
+
+def find_available_table(reservation_date, timeslot: Timeslot, guest_count: int):
+    reserved_table_ids = Reservation.objects.filter(
+        reservation_date=reservation_date,
+        timeslot=timeslot,
+    ).values("table_id")
+
+    return (
+        RestaurantTable.objects.filter(capacity__gte=guest_count)
+        .exclude(id__in=reserved_table_ids)
+        .order_by("capacity", "number")
+        .first()
+    )
+
+
+def find_available_timeslots(reservation_date, guest_count: int) -> list[Timeslot]:
+    return [
+        timeslot
+        for timeslot in Timeslot.objects.order_by("start_time")
+        if find_available_table(reservation_date, timeslot, guest_count) is not None
+    ]
+
+
+def find_alternate_timeslots(
+    reservation_date,
+    requested_timeslot: Timeslot,
+    guest_count: int,
+) -> list[Timeslot]:
+    requested_seconds = _time_as_seconds(requested_timeslot)
+    available_timeslots = [
+        timeslot
+        for timeslot in find_available_timeslots(reservation_date, guest_count)
+        if timeslot.id != requested_timeslot.id
+    ]
+
+    return sorted(
+        available_timeslots,
+        key=lambda timeslot: (
+            abs(_time_as_seconds(timeslot) - requested_seconds),
+            _time_as_seconds(timeslot),
+        ),
+    )[:ALTERNATE_TIMESLOT_LIMIT]
+
 
 def home(request: HttpRequest) -> HttpResponse:
     return render(request, "reservations/home.html")
@@ -77,22 +127,9 @@ def available_times(request: HttpRequest) -> HttpResponse:
             guest_count = 0
 
         if guest_count > 0:
-            suitable_tables = RestaurantTable.objects.filter(capacity__gte=guest_count)
-
-            available_ids = []
-
-            for timeslot in Timeslot.objects.order_by("start_time"):
-                reserved_table_ids = Reservation.objects.filter(
-                    reservation_date=reservation_date,
-                    timeslot=timeslot,
-                ).values_list("table_id", flat=True)
-
-                if suitable_tables.exclude(id__in=reserved_table_ids).exists():
-                    available_ids.append(timeslot.id)
-
-            available_timeslots = Timeslot.objects.filter(
-                id__in=available_ids
-            ).order_by("start_time")
+            available_timeslots = find_available_timeslots(
+                reservation_date, guest_count
+            )
 
     return render(
         request,
@@ -104,24 +141,26 @@ def available_times(request: HttpRequest) -> HttpResponse:
 @require_POST
 def reservation_process(request: HttpRequest) -> HttpResponse:
     require_guest_name = not request.user.is_authenticated
-    form = ReservationForm(request.POST, require_guest_name=require_guest_name)
+    form_data = request.POST.copy()
+    suggested_timeslot = form_data.get("suggested_timeslot")
+    if suggested_timeslot:
+        form_data["timeslot"] = suggested_timeslot
+
+    form = ReservationForm(form_data, require_guest_name=require_guest_name)
+    alternate_timeslots: list[Timeslot] = []
     if form.is_valid():
         guest_count = form.cleaned_data["guest_count"]
         reservation_date = form.cleaned_data["reservation_date"]
         timeslot = form.cleaned_data["timeslot"]
-        reserved_table_ids = Reservation.objects.filter(
-            reservation_date=reservation_date,
-            timeslot=timeslot,
-        ).values("table_id")
-        table = (
-            RestaurantTable.objects.filter(capacity__gte=guest_count)
-            .exclude(id__in=reserved_table_ids)
-            .order_by("capacity", "number")
-            .first()
-        )
+        table = find_available_table(reservation_date, timeslot, guest_count)
 
         if table is None:
             form.add_error(None, "No table is available for this reservation.")
+            alternate_timeslots = find_alternate_timeslots(
+                reservation_date,
+                timeslot,
+                guest_count,
+            )
         else:
             Reservation.objects.create(
                 user=request.user if request.user.is_authenticated else None,
@@ -138,7 +177,7 @@ def reservation_process(request: HttpRequest) -> HttpResponse:
     return render(
         request,
         "reservations/reservation_form.html",
-        {"form": form},
+        {"form": form, "alternate_timeslots": alternate_timeslots},
     )
 
 
