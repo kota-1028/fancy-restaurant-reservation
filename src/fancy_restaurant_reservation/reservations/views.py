@@ -1,4 +1,5 @@
 from django.contrib.auth import login, logout
+from django.contrib.auth.decorators import login_required
 from django.http import HttpRequest, HttpResponse
 from django.shortcuts import redirect, render
 from django.utils.http import url_has_allowed_host_and_scheme
@@ -103,6 +104,20 @@ def logout_view(request: HttpRequest) -> HttpResponse:
 
 def reservation_list(request: HttpRequest) -> HttpResponse:
     return render(request, "reservations/reservation_list.html")
+
+
+@login_required
+def reservation_history(request: HttpRequest) -> HttpResponse:
+    reservations = (
+        Reservation.objects.filter(user=request.user)
+        .select_related("table", "timeslot")
+        .order_by("-reservation_date", "-timeslot__start_time", "-pk")
+    )
+    return render(
+        request,
+        "reservations/reservation_history.html",
+        {"reservations": reservations},
+    )
 
 
 def reservation_create(request: HttpRequest) -> HttpResponse:

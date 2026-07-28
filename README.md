@@ -7,8 +7,8 @@ application. It includes a local SQLite database, Django admin, and persistent
 restaurant table, timeslot, and reservation models. It also includes a public
 reservation form and completion flow for unauthenticated guest reservations and
 authenticated-user reservations, plus a shared, responsive template and stylesheet
-interface. Visitors can register, log in, and log out; reservation history is not
-yet implemented.
+interface. Visitors can register, log in, log out, and view account-owned
+reservation history.
 
 The planned application will accept guest counts, dates within 14 days, and
 timeslots; assign the smallest suitable available table; suggest nearby
@@ -80,6 +80,7 @@ The public account pages are available while the development server is running:
 - Register at `/accounts/register/`; successful registration also signs the user in.
 - Log in at `/accounts/login/`. A safe local `next` destination is honored after
   successful login.
+- View account-owned reservations at `/reservations/history/` after logging in.
 - Log out from the CSRF-protected **Log out** control in the site navigation.
 
 ## Render Deployment
