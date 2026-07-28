@@ -240,6 +240,132 @@ class ReservationViewTests(TestCase):
         self.assertEqual(response.status_code, 405)
 
 
+class AuthenticationViewTests(TestCase):
+    password = "correct-horse-battery"
+
+    def setUp(self) -> None:
+        self.user = get_user_model().objects.create_user(
+            username="ada", password=self.password
+        )
+
+    def test_registration_creates_and_authenticates_user(self) -> None:
+        response = self.client.post(
+            "/accounts/register/",
+            data={
+                "username": "grace",
+                "password1": self.password,
+                "password2": self.password,
+            },
+        )
+
+        self.assertRedirects(response, "/", fetch_redirect_response=False)
+        user = get_user_model().objects.get(username="grace")
+        self.assertEqual(self.client.session["_auth_user_id"], str(user.pk))
+
+    def test_invalid_registration_shows_validation_feedback(self) -> None:
+        initial_user_count = get_user_model().objects.count()
+
+        response = self.client.post(
+            "/accounts/register/",
+            data={
+                "username": "ada",
+                "password1": self.password,
+                "password2": "different-password",
+            },
+        )
+
+        self.assertEqual(response.status_code, 200)
+        self.assertContains(response, "A user with that username already exists")
+        self.assertContains(response, "password fields")
+        self.assertEqual(get_user_model().objects.count(), initial_user_count)
+
+    def test_authenticated_user_is_redirected_from_account_entry_pages(self) -> None:
+        self.client.force_login(self.user)
+
+        for path in ("/accounts/register/", "/accounts/login/"):
+            with self.subTest(path=path):
+                response = self.client.get(path)
+
+                self.assertRedirects(response, "/", fetch_redirect_response=False)
+
+    def test_login_authenticates_user(self) -> None:
+        response = self.client.post(
+            "/accounts/login/",
+            data={"username": "ada", "password": self.password},
+        )
+
+        self.assertRedirects(response, "/", fetch_redirect_response=False)
+        self.assertEqual(self.client.session["_auth_user_id"], str(self.user.pk))
+
+    def test_login_honors_safe_local_next_destination(self) -> None:
+        response = self.client.post(
+            "/accounts/login/?next=/reservations/new/",
+            data={"username": "ada", "password": self.password},
+        )
+
+        self.assertRedirects(
+            response, "/reservations/new/", fetch_redirect_response=False
+        )
+
+    def test_login_rejects_unsafe_next_destination(self) -> None:
+        response = self.client.post(
+            "/accounts/login/",
+            data={
+                "username": "ada",
+                "password": self.password,
+                "next": "https://example.com/",
+            },
+        )
+
+        self.assertRedirects(response, "/", fetch_redirect_response=False)
+
+    def test_invalid_login_shows_validation_feedback(self) -> None:
+        response = self.client.post(
+            "/accounts/login/",
+            data={"username": "ada", "password": "incorrect-password"},
+        )
+
+        self.assertEqual(response.status_code, 200)
+        self.assertContains(response, "Please enter a correct username and password")
+        self.assertNotIn("_auth_user_id", self.client.session)
+
+    def test_post_logout_ends_the_authenticated_session(self) -> None:
+        self.client.force_login(self.user)
+
+        response = self.client.post("/accounts/logout/")
+
+        self.assertRedirects(response, "/", fetch_redirect_response=False)
+        self.assertNotIn("_auth_user_id", self.client.session)
+
+    def test_get_logout_does_not_end_the_authenticated_session(self) -> None:
+        self.client.force_login(self.user)
+
+        response = self.client.get("/accounts/logout/")
+
+        self.assertEqual(response.status_code, 405)
+        self.assertEqual(self.client.session["_auth_user_id"], str(self.user.pk))
+
+    def test_guest_navigation_includes_account_links(self) -> None:
+        response = self.client.get("/")
+
+        self.assertContains(response, 'href="/accounts/register/"', html=False)
+        self.assertContains(response, 'href="/accounts/login/"', html=False)
+        self.assertNotContains(response, 'action="/accounts/logout/"', html=False)
+
+    def test_authenticated_navigation_includes_username_and_logout_control(
+        self,
+    ) -> None:
+        self.client.force_login(self.user)
+
+        response = self.client.get("/")
+
+        self.assertContains(response, "ada")
+        self.assertContains(response, 'action="/accounts/logout/"', html=False)
+        self.assertContains(response, 'method="post"', html=False)
+        self.assertNotContains(response, 'href="/accounts/register/"', html=False)
+        self.assertNotContains(response, 'href="/accounts/login/"', html=False)
+
+
 class ReservationUrlTests(SimpleTestCase):
     def test_named_urls_reverse_to_expected_paths(self) -> None:
         cases = [
@@ -256,6 +382,9 @@ class ReservationUrlTests(SimpleTestCase):
                 "/reservations/complete/",
                 views.reservation_complete,
             ),
+            ("register", "/accounts/register/", views.register),
+            ("login", "/accounts/login/", views.login_view),
+            ("logout", "/accounts/logout/", views.logout_view),
         ]
 
         for name, path, view_func in cases:

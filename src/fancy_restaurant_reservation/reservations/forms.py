@@ -1,6 +1,7 @@
 from datetime import timedelta
 
 from django import forms
+from django.contrib.auth.forms import AuthenticationForm, UserCreationForm
 from django.utils import timezone
 
 from .models import Timeslot
@@ -65,3 +66,11 @@ class ReservationForm(forms.Form):
             )
 
         return reservation_date
+
+
+class RegistrationForm(UserCreationForm):
+    """Create a user with Django's built-in username and password validation."""
+
+
+class LoginForm(AuthenticationForm):
+    """Authenticate a user with Django's built-in credential validation."""
